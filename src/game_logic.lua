@@ -92,7 +92,13 @@ local function mine_resources(player)
                     player.give_points(100)
                     resources.deletei(i)
                 elseif res_type=="class" then
-                    player.change_role(resource.value)
+                    players[player.number] = new_player(
+                        player.number,
+                        resource.value,
+                        player.x(),
+                        player.y()
+                    )
+                    -- player.change_role(resource.value)
                 elseif res_type=="number" then
                     set_difficulty(resource.value)
                 end

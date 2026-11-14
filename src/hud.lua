@@ -16,7 +16,7 @@ function draw_hud()
     end
 
     for player in all(players) do
-        local x=player.number()==1 and 105 or 202
+        local x=player.number==1 and 105 or 202
 
         for i=1,3 do
             if i>player.health() then

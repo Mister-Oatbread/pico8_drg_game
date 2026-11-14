@@ -39,11 +39,9 @@ function _init()
 
     resources=new_entity_container()
 
-    player_1=new_player(1,last_player_1_class)
-    player_2=new_player(2,last_player_2_class)
-    players={player_1}
+    players={new_player(1,last_player_1_class)}
     if coop then
-        add(players,player_2)
+        add(players,new_player(2,last_player_2_class))
     end
 
     creatures=new_entity_container()
@@ -142,8 +140,8 @@ function _update()
         update_projectiles()
         update_resources()
         update_map()
-        player_1.update()
-        if coop then player_2.update() end
+        players[1].update()
+        if coop then players[2].update() end
 
         update_creatures()
         update_props()
@@ -166,8 +164,8 @@ function _draw()
     draw_resources()
     draw_creatures()
     draw_projectiles()
-    if coop then player_2.draw() end
-    player_1.draw()
+    if coop then players[2].draw() end
+    players[1].draw()
     draw_particles()
     -- if at_title_screen then title_screen.draw() end
     draw_super_wall()
@@ -177,8 +175,8 @@ function _draw()
         cls(1)
         draw_walls()
         draw_super_wall()
-        if coop then player_2.draw() end
-        player_1.draw()
+        if coop then players[2].draw() end
+        players[1].draw()
         draw_death_screen()
         performance_monitor.print_summary()
     end

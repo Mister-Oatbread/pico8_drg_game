@@ -3,28 +3,20 @@
 -- this file contains the logic for the player character
 
 -- initialize player
-function new_player(number,role)
-    local max_ammo,max_fuel,fuel,ammo,shot_delay
+function new_player(number,role,x_suggestion,y_suggestion)
     local role_numbers={["driller"]=1,["gunner"]=2,["engineer"]=3}
-    -- local role_numbers={driller=1,gunner=2,engineer=3}
 
--- INIT START
-    local function change_role(new_role)
-        role=new_role
-        max_ammo=role=="gunner" and 100 or 35
-        ammo=max_ammo
-        max_fuel=role=="driller" and 250 or 0
-        fuel=max_fuel
-        shot_delay=role=="gunner" and 1 or 3
-        dset(10+number,role_numbers[role])
-    end
+    local max_ammo=role=="gunner" and 100 or 35
+    local ammo=max_ammo
+    local max_fuel=role=="driller" and 250 or 0
+    local fuel=max_fuel
+    local shot_delay=role=="gunner" and 1 or 3
+    dset(10+number,role_numbers[role])
 
     local points=0
-    local x=140+8*number
-    local y=205
+    local x= x_suggestion or 140+8*number
+    local y= y_suggestion or 205
     local frame=0
-    local number=number
-    local role=role
 
     local input_up=false
     local input_down=false
@@ -42,7 +34,6 @@ function new_player(number,role)
     local mining_damage=10
     local drills_damage=4
 
-    change_role(role)
     local max_health=3
     local health=max_health
     local hit_since=60
@@ -283,7 +274,6 @@ function new_player(number,role)
         draw=draw,
         reposition=function(x_new,y_new) x=x_new; y=y_new end,
 
-        change_role=change_role,
         give_resources=give_resources,
         damage=damage,
         give_health=function(amount) health=min(3,health+amount) end,
@@ -301,7 +291,7 @@ function new_player(number,role)
         get_role=function() return role end,
         -- is_rns=function() return is_rns end,
         health=function() return health end,
-        number=function() return number end,
+        number=number,
         ammo=function() return ammo end,
         fuel=function() return fuel end,
         points=function() return points end,

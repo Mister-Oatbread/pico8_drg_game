@@ -5,7 +5,7 @@ function calculate_death_screen()
     if not death_screen_calculated then
         no_loot_bugs_killed=killed_loot_bugs.size()==0
         for player in all(players) do
-            player.reposition(120+8*player.number()-1,193)
+            player.reposition(120+8*player.number-1,193)
             points_total+=player.points()
         end
 

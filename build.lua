@@ -500,7 +500,7 @@ function calculate_death_screen()
 if not death_screen_calculated then
 no_loot_bugs_killed=killed_loot_bugs.size()==0
 for player in all(players) do
-player.reposition(120+8*player.number()-1,193)
+player.reposition(120+8*player.number-1,193)
 points_total+=player.points()
 end
 points_total+=get_distance()
@@ -653,7 +653,12 @@ elseif res_type=="gold" then
 player.give_points(100)
 resources.deletei(i)
 elseif res_type=="class" then
-player.change_role(resource.value)
+players[player.number] = new_player(
+player.number,
+resource.value,
+player.x(),
+player.y()
+)
 elseif res_type=="number" then
 set_difficulty(resource.value)
 end
@@ -766,7 +771,7 @@ pset(x+i,y+1,color)
 end
 end
 for player in all(players) do
-local x=player.number()==1 and 105 or 202
+local x=player.number==1 and 105 or 202
 for i=1,3 do
 if i>player.health() then
 pal(8,6)
@@ -801,11 +806,9 @@ squishy_stuff=new_entity_container()
 bullets=new_entity_container()
 spits=new_entity_container()
 resources=new_entity_container()
-player_1=new_player(1,last_player_1_class)
-player_2=new_player(2,last_player_2_class)
-players={player_1}
+players={new_player(1,last_player_1_class)}
 if coop then
-add(players,player_2)
+add(players,new_player(2,last_player_2_class))
 end
 creatures=new_entity_container()
 for x=106,220,9 do
@@ -866,8 +869,8 @@ if not at_death_screen then
 update_projectiles()
 update_resources()
 update_map()
-player_1.update()
-if coop then player_2.update() end
+players[1].update()
+if coop then players[2].update() end
 update_creatures()
 update_props()
 update_game()
@@ -887,8 +890,8 @@ draw_drilled_ground()
 draw_resources()
 draw_creatures()
 draw_projectiles()
-if coop then player_2.draw() end
-player_1.draw()
+if coop then players[2].draw() end
+players[1].draw()
 draw_particles()
 draw_super_wall()
 draw_hud()
@@ -896,8 +899,8 @@ if at_death_screen then
 cls(1)
 draw_walls()
 draw_super_wall()
-if coop then player_2.draw() end
-player_1.draw()
+if coop then players[2].draw() end
+players[1].draw()
 draw_death_screen()
 performance_monitor.print_summary()
 end
@@ -1079,24 +1082,18 @@ print_current=print_current,
 reset_cpu_load=function() cpu_percentage=0 end,
 }
 end
-function new_player(number,role)
-local max_ammo,max_fuel,fuel,ammo,shot_delay
+function new_player(number,role,x_suggestion,y_suggestion)
 local role_numbers={["driller"]=1,["gunner"]=2,["engineer"]=3}
-local function change_role(new_role)
-role=new_role
-max_ammo=role=="gunner" and 100 or 35
-ammo=max_ammo
-max_fuel=role=="driller" and 250 or 0
-fuel=max_fuel
-shot_delay=role=="gunner" and 1 or 3
+local max_ammo=role=="gunner" and 100 or 35
+local ammo=max_ammo
+local max_fuel=role=="driller" and 250 or 0
+local fuel=max_fuel
+local shot_delay=role=="gunner" and 1 or 3
 dset(10+number,role_numbers[role])
-end
 local points=0
-local x=140+8*number
-local y=205
+local x= x_suggestion or 140+8*number
+local y= y_suggestion or 205
 local frame=0
-local number=number
-local role=role
 local input_up=false
 local input_down=false
 local input_left=false
@@ -1110,7 +1107,6 @@ local mining_delay=6
 local shot_since=30
 local mining_damage=10
 local drills_damage=4
-change_role(role)
 local max_health=3
 local health=max_health
 local hit_since=60
@@ -1300,7 +1296,6 @@ return {
 update=update,
 draw=draw,
 reposition=function(x_new,y_new) x=x_new; y=y_new end,
-change_role=change_role,
 give_resources=give_resources,
 damage=damage,
 give_health=function(amount) health=min(3,health+amount) end,
@@ -1315,7 +1310,7 @@ is_shooting=function() return is_shooting end,
 is_mining=function() return mining_since<2 end,
 get_role=function() return role end,
 health=function() return health end,
-number=function() return number end,
+number=number,
 ammo=function() return ammo end,
 fuel=function() return fuel end,
 points=function() return points end,
@@ -1326,7 +1321,7 @@ mining_damage=mining_damage,
 }
 end
 function fire_bullet(number)
-local player=number==1 and players[1] or players[2]
+local player=players[number]
 bullets.add({
 x=player.x(),
 y=(player.y())-8,
