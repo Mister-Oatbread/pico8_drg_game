@@ -17,6 +17,7 @@ function new_player(number,role,x_suggestion,y_suggestion)
     local x= x_suggestion or 140+8*number
     local y= y_suggestion or 205
     local frame=0
+    local crawling_frame=0
 
     local input_up=false
     local input_down=false
@@ -69,7 +70,7 @@ function new_player(number,role,x_suggestion,y_suggestion)
         is_drilling=btn(4,p) and not btn(5,p) and fuel>0
         is_mining=btn(4,p) and not btn(5,p) and fuel==0
         is_shooting=btn(5,p) and not btn(4,p)
-        is_crawling=role=="gunner" and is_shooting
+        is_crawling=role=="gunner" and is_shooting or role=="driller" and is_drilling
 
         -- is_moving_down=btn(3,p) and at_title_screen
         -- is_sprinting=btn(2,p) and not btn(3,p) and playing
@@ -116,12 +117,19 @@ function new_player(number,role,x_suggestion,y_suggestion)
     end
 
     local function update_position()
-        if input_left and not collision_left then x-=1 end
-        if input_right and not collision_right then x+=1 end
+        crawling_frame = (crawling_frame+1)%4
+        local can_move_while_crawling = not is_crawling or crawling_frame > 0
+
+        if input_left and can_move_while_crawling and not collision_left then x-=1 end
+        if input_right and can_move_while_crawling and not collision_right then x+=1 end
+
+        if not can_move_while_crawling then
+            y+=1
+        end
 
         if playing then
             if input_down then y+=1 end
-            if input_up and not collision_top then y-=1 end
+            if input_up and not is_crawling and not collision_top then y-=1 end
             if collision_top then y+=1 end
         elseif at_title_screen then
             if input_up and not collision_top then y-=1 end

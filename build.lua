@@ -993,6 +993,15 @@ if obstacles.get(i).y>=230 then
 obstacles.deletei(i)
 end
 end
+local cluster_positions, x_anchor, cluster_pos
+if hazard > 2 and rnd()<.01 then
+x_anchor=sample_one(100,200)
+cluster_positions = get_cluster_positions({x_anchor, x_anchor+sample_one(2,30)},{20,sample_one(22,40)})
+for i=1,cluster_positions.size() do
+cluster_pos = cluster_positions.get(i)
+spawn_obstacle(nil, cluster_pos[1], cluster_pos[2])
+end
+end
 if rnd()<.01 then
 squishy_ratios={
 {1,"bloopy_fruit"},
@@ -1001,10 +1010,10 @@ squishy_ratios={
 }
 squishy_spawn_params=generate_spawn_params(squishy_ratios,#squishy_ratios)
 local choice = pick_spawn(squishy_spawn_params)
-local x_anchor=sample_one(100,200)
-local cluster_positions = get_cluster_positions({x_anchor, x_anchor+20},{20,30})
+x_anchor=sample_one(100,200)
+cluster_positions = get_cluster_positions({x_anchor, x_anchor+sample_one(10,20)},{20,sample_one(25,30)})
 for i=1,cluster_positions.size() do
-local cluster_pos = cluster_positions.get(i)
+cluster_pos = cluster_positions.get(i)
 squishy_stuff.add(spawn_squishy_thing(cluster_pos[1], cluster_pos[2],choice))
 end
 end
@@ -1094,6 +1103,7 @@ local points=0
 local x= x_suggestion or 140+8*number
 local y= y_suggestion or 205
 local frame=0
+local crawling_frame=0
 local input_up=false
 local input_down=false
 local input_left=false
@@ -1132,7 +1142,7 @@ input_right=btn(1,p) and not btn(0,p)
 is_drilling=btn(4,p) and not btn(5,p) and fuel>0
 is_mining=btn(4,p) and not btn(5,p) and fuel==0
 is_shooting=btn(5,p) and not btn(4,p)
-is_crawling=role=="gunner" and is_shooting
+is_crawling=role=="gunner" and is_shooting or role=="driller" and is_drilling
 end
 local function find_terrain_collision()
 for i=1,6 do
@@ -1162,11 +1172,16 @@ collision_right=check_for_collision(collision_points_right)
 collision_top=check_for_collision(collision_points_top)
 end
 local function update_position()
-if input_left and not collision_left then x-=1 end
-if input_right and not collision_right then x+=1 end
+crawling_frame = (crawling_frame+1)%4
+local can_move_while_crawling = not is_crawling or crawling_frame > 0
+if input_left and can_move_while_crawling and not collision_left then x-=1 end
+if input_right and can_move_while_crawling and not collision_right then x+=1 end
+if not can_move_while_crawling then
+y+=1
+end
 if playing then
 if input_down then y+=1 end
-if input_up and not collision_top then y-=1 end
+if input_up and not is_crawling and not collision_top then y-=1 end
 if collision_top then y+=1 end
 elseif at_title_screen then
 if input_up and not collision_top then y-=1 end

@@ -104,6 +104,16 @@ function update_map()
             end
         end
 
+        local cluster_positions, x_anchor, cluster_pos
+        if hazard > 2 and rnd()<.01 then
+            x_anchor=sample_one(100,200)
+            cluster_positions = get_cluster_positions({x_anchor, x_anchor+sample_one(2,30)},{20,sample_one(22,40)})
+            for i=1,cluster_positions.size() do
+                cluster_pos = cluster_positions.get(i)
+                spawn_obstacle(nil, cluster_pos[1], cluster_pos[2])
+            end
+        end
+
         if rnd()<.01 then
             squishy_ratios={
                 {1,"bloopy_fruit"},
@@ -113,10 +123,10 @@ function update_map()
             squishy_spawn_params=generate_spawn_params(squishy_ratios,#squishy_ratios)
             local choice = pick_spawn(squishy_spawn_params)
 
-            local x_anchor=sample_one(100,200)
-            local cluster_positions = get_cluster_positions({x_anchor, x_anchor+20},{20,30})
+            x_anchor=sample_one(100,200)
+            cluster_positions = get_cluster_positions({x_anchor, x_anchor+sample_one(10,20)},{20,sample_one(25,30)})
             for i=1,cluster_positions.size() do
-                local cluster_pos = cluster_positions.get(i)
+                cluster_pos = cluster_positions.get(i)
                 squishy_stuff.add(spawn_squishy_thing(cluster_pos[1], cluster_pos[2],choice))
             end
         end
