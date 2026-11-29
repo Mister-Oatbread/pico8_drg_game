@@ -6,18 +6,17 @@
 function new_player(number,role,x_suggestion,y_suggestion)
     local role_numbers={["driller"]=1,["gunner"]=2,["engineer"]=3}
 
-    local max_ammo=role=="gunner" and 100 or 35
+    local max_ammo=role=="gunner" and 100 or role=="driller" and 35 or 12
     local ammo=max_ammo
     local max_fuel=role=="driller" and 250 or 0
     local fuel=max_fuel
-    local shot_delay=role=="gunner" and 1 or 3
+    local shot_delay=role=="gunner" and 1 or role=="driller" and 3 or 20
     dset(10+number,role_numbers[role])
 
     local points=0
     local x= x_suggestion or 140+8*number
     local y= y_suggestion or 205
     local frame=0
-    local crawling_frame=0
 
     local input_up=false
     local input_down=false
@@ -117,15 +116,10 @@ function new_player(number,role,x_suggestion,y_suggestion)
     end
 
     local function update_position()
-        crawling_frame = (crawling_frame+1)%4
-        local can_move_while_crawling = not is_crawling or crawling_frame > 0
+        local allowed_to_strafe = not is_crawling or frame%2==0
 
-        if input_left and can_move_while_crawling and not collision_left then x-=1 end
-        if input_right and can_move_while_crawling and not collision_right then x+=1 end
-
-        if not can_move_while_crawling then
-            y+=1
-        end
+        if input_left and allowed_to_strafe and not collision_left then x-=1 end
+        if input_right and allowed_to_strafe and not collision_right then x+=1 end
 
         if playing then
             if input_down then y+=1 end
@@ -158,7 +152,6 @@ function new_player(number,role,x_suggestion,y_suggestion)
                         sfx(36,number)
                     end
                 else
-                    sfx(-1,number)
                     sfx(34,number)
                 end
             else
@@ -193,35 +186,15 @@ function new_player(number,role,x_suggestion,y_suggestion)
     end
 -- UPDATE END
 
--- DRAW START
     local function draw_gun()
-        pset(x+6,y,6)
-        pset(x+6,y+1,6)
         if role=="gunner" then
-            pset(x+5,y,6)
-            pset(x+7,y,6)
-            pset(x+7,y+1,6)
-            pset(x+7,y+2,6)
-            pset(x+7,y+3,6)
-            pset(x+7,y+4,6)
+            spr(38,x,y)
+        elseif role=="engineer" then
+            spr(39,x,y)
+        else
+            spr(37,x,y)
         end
     end
-
-    local function draw_drills()
-        pset(x+6,y,5)
-        pset(x+6,y+1,5)
-        pset(x+5,y,5)
-        pset(x+2,y,5)
-        pset(x+1,y,5)
-        pset(x+1,y+1,5)
-    end
-
-    local function draw_pickaxe()
-        pset(x+6,y,5)
-        pset(x+6,y+1,4)
-        pset(x+6,y+2,4)
-    end
--- DRAW END
 
     local function update()
         fetch_inputs()
@@ -273,8 +246,8 @@ function new_player(number,role,x_suggestion,y_suggestion)
         spr(sprite,x,y,1,1,x_flip,false)
         pal()
         if is_shooting then draw_gun() end
-        if is_drilling then draw_drills() end
-        if mining_since<mining_delay*.7 then draw_pickaxe() end
+        if is_drilling then spr(54,x,y) end
+        if mining_since<mining_delay*.7 then spr(55,x,y) end
     end
 
     return {

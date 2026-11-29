@@ -199,7 +199,7 @@ function update_game()
         if rnd()<resource_spawn_rate then
             spawn_resource()
         end
-        if hazard>=4 and stat(54)>=24 and stat(54)<=39 then
+        if hazard==5 and stat(54)>=24 and stat(54)<=39 and rnd()<creature_spawn_rate then
             spawn_creature()
         end
         timer+=1

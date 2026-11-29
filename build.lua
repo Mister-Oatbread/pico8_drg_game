@@ -602,7 +602,7 @@ end
 if rnd()<resource_spawn_rate then
 spawn_resource()
 end
-if hazard>=4 and stat(54)>=24 and stat(54)<=39 then
+if hazard==5 and stat(54)>=24 and stat(54)<=39 and rnd()<creature_spawn_rate then
 spawn_creature()
 end
 timer+=1
@@ -953,17 +953,16 @@ reset_cpu_load=function() cpu_percentage=0 end,
 end
 function new_player(number,role,x_suggestion,y_suggestion)
 local role_numbers={["driller"]=1,["gunner"]=2,["engineer"]=3}
-local max_ammo=role=="gunner" and 100 or 35
+local max_ammo=role=="gunner" and 100 or role=="driller" and 35 or 12
 local ammo=max_ammo
 local max_fuel=role=="driller" and 250 or 0
 local fuel=max_fuel
-local shot_delay=role=="gunner" and 1 or 3
+local shot_delay=role=="gunner" and 1 or role=="driller" and 3 or 20
 dset(10+number,role_numbers[role])
 local points=0
 local x= x_suggestion or 140+8*number
 local y= y_suggestion or 205
 local frame=0
-local crawling_frame=0
 local input_up=false
 local input_down=false
 local input_left=false
@@ -1032,13 +1031,9 @@ collision_right=check_for_collision(collision_points_right)
 collision_top=check_for_collision(collision_points_top)
 end
 local function update_position()
-crawling_frame = (crawling_frame+1)%4
-local can_move_while_crawling = not is_crawling or crawling_frame > 0
-if input_left and can_move_while_crawling and not collision_left then x-=1 end
-if input_right and can_move_while_crawling and not collision_right then x+=1 end
-if not can_move_while_crawling then
-y+=1
-end
+local allowed_to_strafe = not is_crawling or frame%2==0
+if input_left and allowed_to_strafe and not collision_left then x-=1 end
+if input_right and allowed_to_strafe and not collision_right then x+=1 end
 if playing then
 if input_down then y+=1 end
 if input_up and not is_crawling and not collision_top then y-=1 end
@@ -1066,7 +1061,6 @@ if not was_shooting then
 sfx(36,number)
 end
 else
-sfx(-1,number)
 sfx(34,number)
 end
 else
@@ -1096,29 +1090,13 @@ hit_since=0
 end
 end
 local function draw_gun()
-pset(x+6,y,6)
-pset(x+6,y+1,6)
 if role=="gunner" then
-pset(x+5,y,6)
-pset(x+7,y,6)
-pset(x+7,y+1,6)
-pset(x+7,y+2,6)
-pset(x+7,y+3,6)
-pset(x+7,y+4,6)
+spr(38,x,y)
+elseif role=="engineer" then
+spr(39,x,y)
+else
+spr(37,x,y)
 end
-end
-local function draw_drills()
-pset(x+6,y,5)
-pset(x+6,y+1,5)
-pset(x+5,y,5)
-pset(x+2,y,5)
-pset(x+1,y,5)
-pset(x+1,y+1,5)
-end
-local function draw_pickaxe()
-pset(x+6,y,5)
-pset(x+6,y+1,4)
-pset(x+6,y+2,4)
 end
 local function update()
 fetch_inputs()
@@ -1164,8 +1142,8 @@ end
 spr(sprite,x,y,1,1,x_flip,false)
 pal()
 if is_shooting then draw_gun() end
-if is_drilling then draw_drills() end
-if mining_since<mining_delay*.7 then draw_pickaxe() end
+if is_drilling then spr(54,x,y) end
+if mining_since<mining_delay*.7 then spr(55,x,y) end
 end
 return {
 update=update,
@@ -1197,12 +1175,15 @@ mining_damage=mining_damage,
 end
 function fire_bullet(number)
 local player=players[number]
+local player_role=player.get_role()
 bullets.add({
-x=player.x(),
+x=player.x()+2,
 y=(player.y())-8,
 owner=player,
-damage=player.get_role()=="gunner" and 6 or 10,
-piercing=false
+speed=player_role=="engineer" and 1 or 6,
+damage=player_role=="gunner" and 6 or player_role=="engineer" and 10 or 10,
+piercing=player_role=="engineer",
+sprite=player_role=="engineer" and 27 or 29,
 })
 end
 function new_spit(spit_type,x,y)
@@ -1279,13 +1260,14 @@ function spit_spit(spit_type,x,y)
 spits.add(new_spit(spit_type,x,y))
 end
 function update_projectiles()
+local spit,bullet
 for i=bullets.size(),1,-1 do
-bullets.get(i).y-=6
-if bullets.get(i).y<=91 then
+bullet=bullets.get(i)
+bullet.y-=bullet.speed
+if bullet.y<=91 then
 bullets.deletei(i)
 end
 end
-local spit
 for i=spits.size(),1,-1 do
 spit=spits.get(i)
 spit.update()
@@ -1296,17 +1278,25 @@ end
 end
 function draw_projectiles()
 for i=1,bullets.size() do
-spr(29,bullets.get(i).x, bullets.get(i).y)
+local bullet=bullets.get(i)
+spr(bullet.sprite, bullet.x, bullet.y)
 end
 for i=1,spits.size() do
 spits.get(i).draw()
 end
 end
 function get_bullet_hitbox(bullet)
+if bullet.sprite==27 then
 return {
-x={bullet.x+6,bullet.x+6},
+x={bullet.x+2,bullet.x+8},
+y={bullet.y+5,bullet.y+5},
+}
+else
+return {
+x={bullet.x+4,bullet.x+4},
 y={bullet.y+5,bullet.y+15},
 }
+end
 end
 function get_spit_hitbox(spit)
 local x1=spit.hitbox.x[1]+spit.x()-1

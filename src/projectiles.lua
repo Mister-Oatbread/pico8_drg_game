@@ -3,17 +3,18 @@
 -- sends a bullet out from the current location of the player
 function fire_bullet(number)
     local player=players[number]
+    local player_role=player.get_role()
+
     bullets.add({
-        x=player.x(),
+        x=player.x()+2,
         y=(player.y())-8,
         owner=player,
-        damage=player.get_role()=="gunner" and 6 or 10,
-        piercing=false
+        speed=player_role=="engineer" and 1 or 6,
+        damage=player_role=="gunner" and 6 or player_role=="engineer" and 10 or 10,
+        piercing=player_role=="engineer",
+        sprite=player_role=="engineer" and 27 or 29,
         -- PIERCING IS CURRENTLY NOT SUPPORTED
         -- piercing=player.get_role()=="gunner",
-        --
-        -- TODO: find out why both are currently piercing if I set this
-        -- up properly
     })
 end
 
@@ -105,13 +106,14 @@ function spit_spit(spit_type,x,y)
 end
 
 function update_projectiles()
+    local spit,bullet
     for i=bullets.size(),1,-1 do
-        bullets.get(i).y-=6
-        if bullets.get(i).y<=91 then
+        bullet=bullets.get(i)
+        bullet.y-=bullet.speed
+        if bullet.y<=91 then
             bullets.deletei(i)
         end
     end
-    local spit
     for i=spits.size(),1,-1 do
         spit=spits.get(i)
         spit.update()
@@ -123,7 +125,8 @@ end
 
 function draw_projectiles()
     for i=1,bullets.size() do
-        spr(29,bullets.get(i).x, bullets.get(i).y)
+        local bullet=bullets.get(i)
+        spr(bullet.sprite, bullet.x, bullet.y)
     end
     for i=1,spits.size() do
         spits.get(i).draw()
@@ -132,10 +135,17 @@ end
 
 -- takes in bullet and returns hitbox ready to be processed by are_colliding()
 function get_bullet_hitbox(bullet)
-    return {
-        x={bullet.x+6,bullet.x+6},
-        y={bullet.y+5,bullet.y+15},
-    }
+    if bullet.sprite==27 then
+        return {
+            x={bullet.x+2,bullet.x+8},
+            y={bullet.y+5,bullet.y+5},
+        }
+    else
+        return {
+            x={bullet.x+4,bullet.x+4},
+            y={bullet.y+5,bullet.y+15},
+        }
+    end
 end
 
 -- takes spit and returns the corresponding hitbox
