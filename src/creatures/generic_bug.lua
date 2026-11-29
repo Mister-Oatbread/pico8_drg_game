@@ -41,16 +41,13 @@ function generic_bug(x,y,type)
                        or type=="slasher" and 2
                        or type=="praetorian" and 3
                        or type=="oppressor" and 5
-
     local spitting=false
-    local x_flip=false
 
     local function update()
+        if playing then y+=1 end
         if playing and not spitting then
-            y+=1
             if frame%step_frequency==0 then
                 y+=1
-                x_flip=not x_flip
             end
             frame=frame%(2*step_frequency)+1
         end
@@ -85,10 +82,13 @@ function generic_bug(x,y,type)
 
     local function draw()
         if damaged_since<15 then
-            pal(4,2)
-            pal(3,2)
+            if type=="praetorian" then
+                pal(3,2)
+            elseif type=="grunt" or type=="slasher" then
+                pal(4,2)
+            end
         end
-        spr(sprite,x,y,size,size,x_flip,false)
+        spr(sprite,x,y,size,size,frame>step_frequency,false)
         pal()
     end
 
