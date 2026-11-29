@@ -1,24 +1,20 @@
 function bottom_grunt(x,y)
-local frame=flr(rnd(20))
-local up_down_frame=flr(rnd(20))
+local frame=sample_one(0,19)
+local up_down_frame=sample_one(0,19)
 local up_down_cap=sample_one(20,40)
-local x=x
-local y=y
 local y0=y
-local display_alt=false
 local creature_damage=1
 local hitbox={x={1,8},y={1,8}}
 local function update()
-display_alt=frame>15
 y=y0+sgn(up_down_frame-up_down_cap/2)
 frame=frame%30+1
 up_down_frame=(up_down_frame+1)%up_down_cap
 end
 return {
 update=update,
-damage=function(damage_received, player) end,
+damage=function(damage_received,player) end,
 creature_damage=creature_damage,
-draw=function() spr(1,x,y,1,1,display_alt,true) end,
+draw=function() spr(1,x,y,1,1,frame>15,true) end,
 hitbox=hitbox,
 x=function() return x end,
 y=function() return y end,
@@ -119,33 +115,85 @@ is_alive=function() return alive end,
 }
 end
 function grunt(x,y)
+return generic_bug(x,y,"grunt")
+end
+function slasher(x,y)
+return generic_bug(x,y,"slasher")
+end
+function praetorian(x,y)
+return generic_bug(x,y,"praetorian")
+end
+function oppressor(x,y)
+return generic_bug(x,y,"oppressor")
+end
+function generic_bug(x,y,type)
 local frame=1
 local damaged_since=60
-local health=40
 local alive=true
-local creature_damage=1
-local hitbox={x={1,8},y={1,8}}
+local creature_damage=type=="slasher" and 2 or 1
+local size=(type=="slasher" or type=="grunt") and 1 or 2
+local hitbox=size==1 and {x={1,8},y={1,8}}
+or type=="praetorian" and {x={4,13},y={2,14}}
+or type=="oppressor" and {x={2,15},y={1,14}}
+local health = type=="grunt" and 40
+or type=="slasher" and 50
+or type=="praetorian" and 100
+or type=="oppressor" and 120
+local step_frequency = type=="grunt" and 6
+or type=="slasher" and 4
+or type=="praetorian" and 20
+or type=="oppressor" and 30
+local sprite = type=="grunt" and 1
+or type=="slasher" and 2
+or type=="praetorian" and 3
+or type=="oppressor" and 5
+local kill_reward = type=="grunt" and 1
+or type=="slasher" and 2
+or type=="praetorian" and 3
+or type=="oppressor" and 5
+local spitting=false
+local x_flip=false
 local function update()
-if playing then
+if playing and not spitting then
 y+=1
-if frame%6==0 then y+=1 end
+if frame%step_frequency==0 then
+y+=1
+x_flip=not x_flip
+end
+frame=frame%(2*step_frequency)+1
+end
+for player in all(players) do
+if not spitting and type=="praetorian" and abs(x-player.x()-4)<20 and player.y()-y<20 then
+spit_spit("praet_spit",x,y+16)
+spitting=true
+end
 end
 damaged_since+=1
-frame=frame%12+1
+damaged_since=min(damaged_since+1,1000)
 end
 local function damage(damage_received,player)
+if type=="oppressor" then
+damage_received=0
+sfx(47,3)
+else
 sfx(33,3)
+end
 damaged_since=0
 health-=damage_received
 if health<=0 then
 alive=false
-player.give_points(10)
+if size==2 then
+spit_spit("praet_cloud",x,y)
+end
+player.give_points(kill_reward)
 end
 end
 local function draw()
-if damaged_since<15 then pal(4,2) end
-local x_flip=frame>6
-spr(1,x,y,1,1,x_flip,false)
+if damaged_since<15 then
+pal(4,2)
+pal(3,2)
+end
+spr(sprite,x,y,size,size,x_flip,false)
 pal()
 end
 return {
@@ -352,137 +400,6 @@ end
 local function draw()
 if damaged_since<15 then pal(12,2) end
 spr(11,x,y,1,1,x_flip,y_flip)
-pal()
-end
-return {
-update=update,
-damage=damage,
-creature_damage=creature_damage,
-draw=draw,
-hitbox=hitbox,
-x=function() return x end,
-y=function() return y end,
-is_alive=function() return alive end,
-}
-end
-function oppressor(x,y)
-local frame=1
-local x=x
-local y=y
-local alive=true
-local creature_damage=1
-local hitbox={x={2,15},y={1,14}}
-local function update()
-if playing then
-y+=1
-if frame%30==0 then y+=1 end
-end
-frame=frame%60+1
-end
-local function damage(damage_received,player)
-sfx(47,3)
-end
-local function draw()
-local x_flip=frame>30
-spr(5,x,y,2,2,x_flip,false)
-end
-return {
-update=update,
-damage=damage,
-creature_damage=creature_damage,
-draw=draw,
-hitbox=hitbox,
-x=function() return x end,
-y=function() return y end,
-is_alive=function() return alive end,
-}
-end
-function praetorian(x,y)
-local frame=1
-local x=x
-local y=y
-local damaged_since=60
-local health=80
-local alive=true
-local creature_damage=1
-local hitbox={x={4,12},y={2,14}}
-local spitting=false
-local spit
-local function update()
-if playing then
-y+=1
-if not spitting and frame%20==0 then y+=1 end
-end
-if not spitting then x_flip=frame>20 end
-if not spitting then frame=frame%40+1 end
-for player in all(players) do
-if abs(x-player.x()-4)<20 and player.y()-y<20 then
-if not spitting then
-spit_spit("praet_spit",x,y+16)
-spitting=true
-end
-end
-end
-damaged_since=min(damaged_since+1,1000)
-end
-local function damage(damage_received,player)
-sfx(33,3)
-damaged_since=0
-health-=damage_received
-if health<=0 then
-alive=false
-spit_spit("praet_cloud",x,y)
-del(spits,spit)
-player.give_points(100)
-end
-end
-local function draw()
-local x_flip=frame>20
-if damaged_since<15 then pal(3,2) end
-spr(3,x,y,2,2,x_flip,false)
-pal()
-end
-return {
-update=update,
-damage=damage,
-creature_damage=creature_damage,
-draw=draw,
-hitbox=hitbox,
-x=function() return x end,
-y=function() return y end,
-is_alive=function() return alive end,
-}
-end
-function slasher(x,y)
-local frame=1
-local x=x
-local y=y
-local damaged_since=60
-local health=50
-local alive=true
-local creature_damage=2
-local hitbox={x={1,8},y={1,8}}
-local function update()
-if playing then
-y+=1
-if frame%4==0 then y+=1 end
-end
-damaged_since=min(damaged_since+1,1000)
-frame=frame%8+1
-end
-local function damage(damage_received,player)
-sfx(33,3)
-damaged_since=0
-health-=damage_received
-if health<=0 then
-alive=false
-player.give_points(30)
-end
-end
-local function draw()
-local x_flip=frame>4
-if damaged_since<15 then pal(4,2) end
-spr(2,x,y,1,1,x_flip,false)
 pal()
 end
 return {
@@ -744,6 +661,9 @@ spawn_obstacle()
 end
 if rnd()<resource_spawn_rate then
 spawn_resource()
+end
+if hazard>=4 and stat(54)>=24 and stat(54)<=39 then
+spawn_creature()
 end
 timer+=1
 if timer%640==0 then

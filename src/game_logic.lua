@@ -199,6 +199,9 @@ function update_game()
         if rnd()<resource_spawn_rate then
             spawn_resource()
         end
+        if hazard>=4 and stat(54)>=24 and stat(54)<=39 then
+            spawn_creature()
+        end
         timer+=1
         if timer%640==0 then
             creature_spawn_rate+=creature_growth_rate
