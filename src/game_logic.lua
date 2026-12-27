@@ -21,7 +21,7 @@ resource_ratios={
 
 creature_spawn_rate=.06
 creature_growth_rate=.02
-creature_variety=9
+creature_variety=10
 creature_ratios={
     {2,loot_bug},
     {.01,egg},
@@ -32,6 +32,7 @@ creature_ratios={
     {1,mactera},
     {.5,menace},
     {1,oppressor},
+    {1,exploder},
 }
 
 function get_distance() return (timer/5) end
@@ -51,7 +52,6 @@ local function set_difficulty(difficulty)
             creature_variety=5
         elseif difficulty==3 then
             creature_variety=7
-        -- elseif difficulty==4 then
         elseif difficulty==5 then
             resource_variety=2
         end

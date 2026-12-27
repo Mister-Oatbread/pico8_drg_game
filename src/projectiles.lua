@@ -21,9 +21,10 @@ end
 -- fires a general spit from a creature, which gets constructed differently
 -- depending on the type argument
 function new_spit(spit_type,x,y)
-    local sprite,speed,size,hitbox,persists,damage
+    local sprite,speed,size,hitbox,persists,damage,is_active
     local x_flip,y_flip=false,false
     local frame=0
+    local return_table
 
     if spit_type=="praet_spit" then
         sprite=9
@@ -32,6 +33,7 @@ function new_spit(spit_type,x,y)
         hitbox={x={4,12},y={1,16}}
         persists=true
         damage=1
+        is_active=false
     elseif spit_type=="praet_cloud" then
         sprite=7
         speed=1
@@ -39,6 +41,7 @@ function new_spit(spit_type,x,y)
         hitbox={x={1,16},y={1,16}}
         persists=true
         damage=1
+        is_active=false
     elseif spit_type=="mactera_spit" then
         sprite=28
         speed=2
@@ -46,6 +49,7 @@ function new_spit(spit_type,x,y)
         hitbox={x={5,5},y={6,8}}
         persists=false
         damage=1
+        is_active=true
     end
 
     local function update()
@@ -62,38 +66,93 @@ function new_spit(spit_type,x,y)
             y_flip=abs(frame-30)<15
         end
         frame=(frame+1)%60
+
+        return_table.x = x
+        return_table.y = y
+        return_table.is_active = is_active
     end
 
     local function draw()
         spr(sprite,x,y,size,size,x_flip,y_flip)
     end
 
-    return {
+    return_table = {
         update=update,
         draw=draw,
-        x=function() return x end,
-        y=function() return y end,
+        x=x,
+        y=y,
         persists=persists,
         damage=damage,
         hitbox=hitbox,
+        is_active=is_active,
     }
+    return return_table
 end
 
 function new_menace_spit(x,y,x_vel,y_vel)
+    local return_table
+
     local function update()
         x+=x_vel
         y+=y_vel
+
+        return_table.x = x
+        return_table.y = y
     end
 
-    return {
+    return_table = {
         update=update,
         draw=function() pset(flr(x),flr(y),12) end,
-        x=function() return x end,
-        y=function() return y end,
+        x=x,
+        y=y,
         persists=false,
         damage=1,
         hitbox={x={1,1},y={1,1}},
+        is_active=true,
     }
+    return return_table
+end
+
+function new_explosion(x,y)
+    local frame=0
+    local explosion_colors={7,10,9}
+    local stage, radius
+    local return_table
+
+    local function get_hitbox()
+        local half_edge = flr(.8*radius)
+        return {x={-half_edge, half_edge}, y={-half_edge, half_edge}}
+    end
+
+    local function update()
+        stage = frame<10 and 1 or
+                frame<20 and 2 or
+                frame<30 and 3 or
+                4
+        y+=1
+        radius = ceil(frames/4)
+        if stage==4 then return_table.is_active=false end
+
+        return_table.x=x
+        return_table.y=y
+        return_table.hitbox=get_hitbox()
+    end
+
+    return_table = {
+        update=update,
+        draw=function() circ(x,y,radius,explosion_colors[stage]) end,
+        x=x,
+        y=y,
+        persists=true,
+        damage=1,
+        hitbox=get_hitbox(),
+        is_active=true
+    }
+    return return_table
+end
+
+function spit_explosion(x,y)
+    spits.add(new_explosion(x, y))
 end
 
 function spit_menace_spit(x,y,x_vel,y_vel)
@@ -117,7 +176,7 @@ function update_projectiles()
     for i=spits.size(),1,-1 do
         spit=spits.get(i)
         spit.update()
-        if outside_of_screen(spit.x(), spit.y()) then
+        if outside_of_screen(spit.x, spit.y) then
             spits.deletei(i)
         end
     end
@@ -150,10 +209,10 @@ end
 
 -- takes spit and returns the corresponding hitbox
 function get_spit_hitbox(spit)
-    local x1=spit.hitbox.x[1]+spit.x()-1
-    local x2=spit.hitbox.x[2]+spit.x()-1
-    local y1=spit.hitbox.y[1]+spit.y()-1
-    local y2=spit.hitbox.y[2]+spit.y()-1
+    local x1=spit.hitbox.x[1]+spit.x-1
+    local x2=spit.hitbox.x[2]+spit.x-1
+    local y1=spit.hitbox.y[1]+spit.y-1
+    local y2=spit.hitbox.y[2]+spit.y-1
     return {x={x1,x2}, y={y1,y2}}
 end
 

@@ -21,6 +21,52 @@ y=function() return y end,
 is_alive=function() return true end,
 }
 end
+function exploder(x, y)
+local frame=1
+local damaged_since=60
+local health=10
+local alive=true
+local creature_damage=1
+local hitbox={x={1,8},y={1,8}}
+local is_exploding=false
+local function update()
+if playing and not is_exploding then
+y+=1
+if frame%6==0 then y+=1 end
+end
+damaged_since+=1
+frame=frame%12+1
+end
+local function damage(damage_received,player)
+sfx(33,3)
+damaged_since=0
+health-=damage_received
+if health<=0 then
+alive=false
+player.give_points(10)
+end
+end
+local function explode()
+is_exploding=true
+spit_explosion(x+3,y+3)
+end
+local function draw()
+if damaged_since<15 then pal(4,2) end
+local x_flip=frame>6
+spr(12,x,y,1,1,x_flip,false)
+pal()
+end
+return {
+update=update,
+damage=damage,
+creature_damage=creature_damage,
+draw=draw,
+hitbox=hitbox,
+x=function() return x end,
+y=function() return y end,
+is_alive=function() return alive end,
+}
+end
 function grunt(x,y)
 return generic_bug(x,y,"grunt")
 end
@@ -443,7 +489,7 @@ resource_ratios={
 }
 creature_spawn_rate=.06
 creature_growth_rate=.02
-creature_variety=9
+creature_variety=10
 creature_ratios={
 {2,loot_bug},
 {.01,egg},
@@ -454,6 +500,7 @@ creature_ratios={
 {1,mactera},
 {.5,menace},
 {1,oppressor},
+{1,exploder},
 }
 function get_distance() return (timer/5) end
 local function set_difficulty(difficulty)
@@ -1126,7 +1173,7 @@ is_walking=false
 end
 local x_flip=false
 local sprite=role=="driller" and 48 or role=="gunner" and 32 or 34
-frame=(frame+1)%16
+frame=frame%16+1
 if is_walking then
 x_flip=frame>8
 sprite+=1
@@ -1140,10 +1187,10 @@ pal(3,2)
 pal(8,2)
 end
 spr(sprite,x,y,1,1,x_flip,false)
-pal()
 if is_shooting then draw_gun() end
 if is_drilling then spr(54,x,y) end
 if mining_since<mining_delay*.7 then spr(55,x,y) end
+pal()
 end
 return {
 update=update,
@@ -1187,9 +1234,10 @@ sprite=player_role=="engineer" and 27 or 29,
 })
 end
 function new_spit(spit_type,x,y)
-local sprite,speed,size,hitbox,persists,damage
+local sprite,speed,size,hitbox,persists,damage,is_active
 local x_flip,y_flip=false,false
 local frame=0
+local return_table
 if spit_type=="praet_spit" then
 sprite=9
 speed=1
@@ -1197,6 +1245,7 @@ size=2
 hitbox={x={4,12},y={1,16}}
 persists=true
 damage=1
+is_active=false
 elseif spit_type=="praet_cloud" then
 sprite=7
 speed=1
@@ -1204,6 +1253,7 @@ size=2
 hitbox={x={1,16},y={1,16}}
 persists=true
 damage=1
+is_active=false
 elseif spit_type=="mactera_spit" then
 sprite=28
 speed=2
@@ -1211,6 +1261,7 @@ size=1
 hitbox={x={5,5},y={6,8}}
 persists=false
 damage=1
+is_active=true
 end
 local function update()
 if at_title_screen then
@@ -1224,34 +1275,80 @@ x_flip=frame>30
 y_flip=abs(frame-30)<15
 end
 frame=(frame+1)%60
+return_table.x = x
+return_table.y = y
+return_table.is_active = is_active
 end
 local function draw()
 spr(sprite,x,y,size,size,x_flip,y_flip)
 end
-return {
+return_table = {
 update=update,
 draw=draw,
-x=function() return x end,
-y=function() return y end,
+x=x,
+y=y,
 persists=persists,
 damage=damage,
 hitbox=hitbox,
+is_active=is_active,
 }
+return return_table
 end
 function new_menace_spit(x,y,x_vel,y_vel)
+local return_table
 local function update()
 x+=x_vel
 y+=y_vel
+return_table.x = x
+return_table.y = y
 end
-return {
+return_table = {
 update=update,
 draw=function() pset(flr(x),flr(y),12) end,
-x=function() return x end,
-y=function() return y end,
+x=x,
+y=y,
 persists=false,
 damage=1,
 hitbox={x={1,1},y={1,1}},
+is_active=true,
 }
+return return_table
+end
+function new_explosion(x,y)
+local frame=0
+local explosion_colors={7,10,9}
+local stage, radius
+local return_table
+local function get_hitbox()
+local half_edge = flr(.8*radius)
+return {x={-half_edge, half_edge}, y={-half_edge, half_edge}}
+end
+local function update()
+stage = frame<10 and 1 or
+frame<20 and 2 or
+frame<30 and 3 or
+4
+y+=1
+radius = ceil(frames/4)
+if stage==4 then return_table.is_active=false end
+return_table.x=x
+return_table.y=y
+return_table.hitbox=get_hitbox()
+end
+return_table = {
+update=update,
+draw=function() circ(x,y,radius,explosion_colors[stage]) end,
+x=x,
+y=y,
+persists=true,
+damage=1,
+hitbox=get_hitbox(),
+is_active=true
+}
+return return_table
+end
+function spit_explosion(x,y)
+spits.add(new_explosion(x, y))
 end
 function spit_menace_spit(x,y,x_vel,y_vel)
 spits.add(new_menace_spit(x,y,x_vel,y_vel))
@@ -1271,7 +1368,7 @@ end
 for i=spits.size(),1,-1 do
 spit=spits.get(i)
 spit.update()
-if outside_of_screen(spit.x(), spit.y()) then
+if outside_of_screen(spit.x, spit.y) then
 spits.deletei(i)
 end
 end
@@ -1299,10 +1396,10 @@ y={bullet.y+5,bullet.y+15},
 end
 end
 function get_spit_hitbox(spit)
-local x1=spit.hitbox.x[1]+spit.x()-1
-local x2=spit.hitbox.x[2]+spit.x()-1
-local y1=spit.hitbox.y[1]+spit.y()-1
-local y2=spit.hitbox.y[2]+spit.y()-1
+local x1=spit.hitbox.x[1]+spit.x-1
+local x2=spit.hitbox.x[2]+spit.x-1
+local y1=spit.hitbox.y[1]+spit.y-1
+local y2=spit.hitbox.y[2]+spit.y-1
 return {x={x1,x2}, y={y1,y2}}
 end
 function spawn_squishy_thing(x,y)

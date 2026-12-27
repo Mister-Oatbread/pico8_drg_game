@@ -229,7 +229,7 @@ function new_player(number,role,x_suggestion,y_suggestion)
         local sprite=role=="driller" and 48 or role=="gunner" and 32 or 34
 
         -- determine how fast legs should switch
-        frame=(frame+1)%16
+        frame=frame%16+1
 
         if is_walking then
             x_flip=frame>8
@@ -244,10 +244,10 @@ function new_player(number,role,x_suggestion,y_suggestion)
             pal(8,2)
         end
         spr(sprite,x,y,1,1,x_flip,false)
-        pal()
         if is_shooting then draw_gun() end
         if is_drilling then spr(54,x,y) end
         if mining_since<mining_delay*.7 then spr(55,x,y) end
+        pal()
     end
 
     return {
